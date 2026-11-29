@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>大课 5 · AI Harness | 半人马少年 AI 通识课</title>
+<style>
+
+:root{
+  --bg:#FFFCF6;
+  --card:#FFFFFF;
+  --ink:#2E2A24;
+  --ink-soft:#6E675C;
+  --ink-faint:#9A9082;
+  --line:#F1E8D9;
+  --line-strong:#E6D9C4;
+  --orange:#FF7A45;
+  --orange-soft:#FFF0E8;
+  --blue:#4A87F7;
+  --blue-soft:#ECF2FF;
+  --green:#2FBF71;
+  --green-soft:#E9FAF1;
+  --purple:#9B6CF0;
+  --purple-soft:#F3EDFF;
+  --yellow:#F7B32B;
+  --yellow-soft:#FFF6E0;
+  --red:#EE5B4F;
+  --red-soft:#FFEFEC;
+  --radius:22px;
+  --radius-sm:14px;
+  --shadow:0 2px 0 rgba(180,150,110,.06), 0 14px 34px rgba(170,140,100,.09);
+  --shadow-lift:0 4px 0 rgba(180,150,110,.07), 0 20px 44px rgba(170,140,100,.13);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  font-size:17px;
+  line-height:1.9;
+  letter-spacing:.01em;
+  padding:0 20px 80px;
+  -webkit-font-smoothing:antialiased;
+}
+/* 背景装饰 */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(760px 420px at 8% -6%, rgba(255,122,69,.10), transparent 62%),
+    radial-gradient(680px 400px at 100% 4%, rgba(74,135,247,.10), transparent 60%),
+    radial-gradient(720px 460px at 50% 108%, rgba(47,191,113,.08), transparent 62%);
+}
+main.lesson{
+  position:relative;z-index:1;
+  max-width:880px;margin:0 auto;
+  padding-top:34px;
+}
+
+/* ============ 顶部面包屑 ============ */
+.crumb{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-size:13.5px;color:var(--ink-faint);font-weight:600;
+  margin-bottom:22px;
+}
+.crumb b{color:var(--ink-soft)}
+.crumb .sep{opacity:.45}
+.crumb .pill{
+  background:var(--orange-soft);color:#D9622F;
+  padding:3px 11px;border-radius:999px;font-size:12.5px;
+}
+
+/* ============ Hero ============ */
+.lesson-header{
+  position:relative;
+  background:linear-gradient(160deg,#FFFFFF 0%,#FFF8EF 100%);
+  border:2px solid var(--line);
+  border-radius:28px;
+  padding:40px 40px 36px;
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+.lesson-header::after{
+  content:"";position:absolute;right:-56px;top:-56px;
+  width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,122,69,.16),transparent 68%);
+}
+.kicker{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--ink);color:#FFF8EF;
+  font-size:13px;font-weight:800;letter-spacing:.14em;
+  padding:7px 16px;border-radius:999px;margin-bottom:20px;
+}
+.kicker::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--yellow)}
+h1{
+  font-size:clamp(28px,4.6vw,44px);
+  line-height:1.32;font-weight:900;letter-spacing:-.01em;
+  position:relative;z-index:1;
+}
+h1 em{
+  font-style:normal;position:relative;color:var(--orange);
+  white-space:nowrap;
+}
+h1 em::after{
+  content:"";position:absolute;left:-2px;right:-2px;bottom:4px;height:11px;
+  background:rgba(255,122,69,.20);border-radius:6px;z-index:-1;
+}
+.subtitle{
+  margin-top:16px;font-size:17.5px;color:var(--ink-soft);
+  max-width:600px;position:relative;z-index:1;
+}
+
+/* ============ 一句话速览 ============ */
+.xa-tldr{
+  display:flex;gap:16px;align-items:flex-start;
+  margin:26px 0 0;
+  background:var(--blue-soft);
+  border:2px solid #D9E5FF;
+  border-radius:var(--radius);
+  padding:22px 26px;
+}
+.xa-tldr-tag{
+  flex-shrink:0;
+  background:var(--blue);color:#fff;
+  font-size:12.5px;font-weight:800;letter-spacing:.06em;
+  padding:5px 12px;border-radius:8px;margin-top:2px;
+  white-space:nowrap;
+}
+.xa-tldr p{font-size:16.5px;color:#2A4B8F;font-weight:600;line-height:1.8}
+
+/* ============ 提示卡（原 warn-card） ============ */
+.warn-card{
+  margin-top:26px;
+  background:linear-gradient(135deg,#FFF9E8,#FFF3D6);
+  border:2px solid #F8D98A;
+  border-radius:var(--radius);
+  padding:26px 30px;
+  display:flex;gap:18px;align-items:flex-start;
+  box-shadow:var(--shadow);
+}
+.warn-ico{
+  flex-shrink:0;width:44px;height:44px;border-radius:13px;
+  background:var(--yellow);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 0 #DFA01B;
+}
+.warn-body h3{
+  font-size:17.5px;font-weight:900;color:#8A5A00;margin-bottom:8px;
+}
+.warn-body p{font-size:16px;color:#7A5A18;line-height:1.85}
+.warn-body b{color:#C77800}
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{
+  background:rgba(255,255,255,.75);border:1.5px solid #F0CE7E;
+  color:#8A5A00;font-size:13.5px;font-weight:700;
+  padding:4px 12px;border-radius:999px;
+}
+
+/* ============ 章节标题 ============ */
+h2.sec-title{
+  display:flex;align-items:center;gap:12px;
+  font-size:23px;font-weight:900;letter-spacing:-.005em;
+  margin:52px 0 20px;
+}
+h2.sec-title .ico{
+  flex-shrink:0;width:40px;height:40px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--orange-soft);color:var(--orange);
+}
+h2.sec-title.blue .ico{background:var(--blue-soft);color:var(--blue)}
+h2.sec-title.green .ico{background:var(--green-soft);color:var(--green)}
+h2.sec-title.purple .ico{background:var(--purple-soft);color:var(--purple)}
+
+/* ============ 正文段落 ============ */
+.prose{
+  background:var(--card);
+  border:2px solid var(--line);
+  border-radius:var(--radius);
+  padding:32px 36px;
+  box-shadow:var(--shadow);
+}
+.prose p{font-size:17.5px;line-height:2.0;color:#3A352D;margin-bottom:20px}
+.prose p:last-child{margin-bottom:0}
+.prose b{
+  color:var(--ink);font-weight:800;
+  background-image:linear-gradient(rgba(255,122,69,.20),rgba(255,122,69,.20));
+  background-repeat:no-repeat;
+  background-size:100% .40em;
+  background-position:0 .86em;
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
+}
+.prose .lead{font-size:18.5px;color:var(--ink);font-weight:600}
+
+/* ============ 四步循环视觉 ============ */
+.loop-visual{
+  display:flex;align-items:flex-start;justify-content:center;
+  gap:6px;flex-wrap:wrap;
+  background:var(--card);border:2px solid var(--line);border-radius:var(--radius);
+  padding:34px 24px 28px;box-shadow:var(--shadow);
+}
+.loop-step{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:96px}
+.loop-circle{
+  width:76px;height:76px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:19px;font-weight:900;color:#fff;
+  letter-spacing:.04em;
+  box-shadow:0 6px 0 rgba(0,0,0,.10), 0 10px 22px rgba(0,0,0,.10);
+  transition:transform .22s ease;
+}
+.loop-circle:hover{transform:translateY(-4px) scale(1.04)}
+.loop-label{font-size:13.5px;font-weight:700;color:var(--ink-soft);text-align:center}
+.loop-arrow{
+  font-size:22px;color:var(--line-strong);font-weight:900;
+  margin-top:26px;padding:0 2px;
+}
+
+/* ============ 方法卡 ============ */
+.method-grid{display:grid;gap:16px;margin-top:18px}
+.method-card{
+  position:relative;
+  background:var(--card);border:2px solid var(--line);border-radius:var(--radius);
+  padding:26px 30px;box-shadow:var(--shadow);
+  transition:border-color .2s, box-shadow .2s, transform .2s;
+  overflow:hidden;
+}
+.method-card:hover{border-color:var(--line-strong);box-shadow:var(--shadow-lift);transform:translateY(-2px)}
+.method-num{
+  position:absolute;top:14px;right:22px;
+  font-size:60px;font-weight:900;line-height:1;
+  color:rgba(255,122,69,.09);pointer-events:none;letter-spacing:-.04em;
+}
+.method-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.method-icon{
+  flex-shrink:0;width:44px;height:44px;border-radius:13px;
+  display:flex;align-items:center;justify-content:center;
+}
+.method-head h4{font-size:18px;font-weight:900;letter-spacing:-.005em}
+.method-card > p{font-size:16.5px;color:#4A443B;line-height:1.95}
+.method-card > p b{color:var(--ink);font-weight:800}
+.example{
+  margin-top:16px;background:#FAF7F1;border-radius:var(--radius-sm);
+  padding:18px 22px;border-left:4px solid var(--orange);
+}
+.example .q{
+  font-size:13.5px;font-weight:800;color:#C25C2C;
+  letter-spacing:.04em;margin-bottom:8px;
+}
+.example p{font-size:16px;color:#4A443B;line-height:1.9}
+.example b{color:var(--ink);font-weight:800}
+
+/* ============ 对比表（原 vs-table） ============ */
+.vs-table{
+  width:100%;border-collapse:separate;border-spacing:0;
+  background:var(--card);border:2px solid var(--line);border-radius:var(--radius);
+  overflow:hidden;box-shadow:var(--shadow);
+  font-size:16px;
+}
+.vs-table th{
+  text-align:left;padding:16px 20px;font-size:14px;font-weight:900;
+  letter-spacing:.04em;border-bottom:2px solid var(--line);
+}
+.vs-table td{
+  padding:18px 20px;vertical-align:top;line-height:1.8;
+  border-bottom:1px solid var(--line);
+}
+.vs-table tr:last-child td{border-bottom:none}
+.vs-table .col-label{
+  width:26%;font-weight:800;color:var(--ink);background:#FCFAF6;
+  font-size:15px;
+}
+.vs-table .col-bad{color:#8A8378;width:37%}
+.vs-table .col-good{color:#1F7A4D;font-weight:600;width:37%;background:#F4FCF8}
+.vs-table th.col-bad{color:#A08F80;background:#FDFBF8}
+.vs-table th.col-good{color:#1F7A4D;background:#F0FAF5}
+
+/* ============ 要点盒 ============ */
+.takeaway-box{
+  margin-top:18px;
+  background:linear-gradient(160deg,#F1FBF5,#E6F8EE);
+  border:2px solid #B7E8CD;border-radius:var(--radius);
+  padding:30px 34px;box-shadow:var(--shadow);
+}
+.takeaway-box h3{
+  display:flex;align-items:center;gap:10px;
+  font-size:17px;font-weight:900;color:#146B42;margin-bottom:16px;
+}
+.takeaway-box ul{list-style:none;display:grid;gap:12px}
+.takeaway-box li{
+  position:relative;padding-left:34px;
+  font-size:16.5px;line-height:1.85;color:#1B5C3C;
+}
+.takeaway-box li::before{
+  content:"";position:absolute;left:0;top:7px;
+  width:20px;height:20px;border-radius:50%;
+  background:var(--green);
+  box-shadow:inset 0 0 0 3px #fff;
+  border:2px solid var(--green);
+}
+
+/* ============ 扩展组件 ============ */
+.fidsl-wrap{
+  margin-top:64px;
+  border-radius:30px;
+  background:linear-gradient(165deg,#2E2A24 0%,#3A3229 100%);
+  padding:6px;
+  box-shadow:0 20px 50px rgba(60,45,25,.22);
+}
+.fidsl-inner{
+  background:var(--bg);
+  border-radius:26px;
+  padding:38px 36px 36px;
+}
+.fidsl-badge{
+  display:inline-flex;align-items:center;gap:9px;
+  background:var(--ink);color:#FFD98E;
+  font-size:12.5px;font-weight:800;letter-spacing:.16em;
+  padding:7px 16px;border-radius:999px;margin-bottom:16px;
+}
+.fidsl-title{
+  font-size:clamp(22px,3.4vw,30px);font-weight:900;line-height:1.35;
+  letter-spacing:-.01em;margin-bottom:10px;
+}
+.fidsl-title em{font-style:normal;color:var(--orange)}
+.fidsl-sub{
+  font-size:15.5px;color:var(--ink-soft);margin-bottom:26px;
+}
+.fidsl-sub .time{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--yellow-soft);color:#8A5A00;
+  font-weight:800;font-size:13.5px;
+  padding:3px 11px;border-radius:999px;margin-left:4px;
+}
+
+/* FIDSL 五步 */
+.fidsl-steps{display:grid;gap:12px;margin-bottom:32px}
+.fidsl-step{
+  display:flex;gap:16px;align-items:flex-start;
+  background:var(--card);border:2px solid var(--line);border-radius:var(--radius-sm);
+  padding:20px 24px;
+  transition:transform .2s, box-shadow .2s, border-color .2s;
+}
+.fidsl-step:hover{transform:translateX(4px);box-shadow:var(--shadow);border-color:var(--line-strong)}
+.fidsl-key{
+  flex-shrink:0;width:52px;height:52px;border-radius:15px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#fff;font-weight:900;line-height:1.1;
+  box-shadow:0 3px 0 rgba(0,0,0,.14);
+}
+.fidsl-key .en{font-size:10.5px;letter-spacing:.06em;opacity:.92}
+.fidsl-key .cn{font-size:15px;margin-top:1px}
+.fidsl-body h5{
+  font-size:16px;font-weight:900;margin-bottom:5px;color:var(--ink);
+}
+.fidsl-body h5 span{
+  font-size:12.5px;font-weight:800;color:var(--ink-faint);
+  letter-spacing:.06em;margin-left:8px;
+}
+.fidsl-body p{font-size:16px;color:#4A443B;line-height:1.9}
+.fidsl-body b{color:var(--ink);font-weight:800}
+
+.s1{background:linear-gradient(135deg,#FF8F5E,#FF6B35)}
+.s2{background:linear-gradient(135deg,#7BA8FF,#4A87F7)}
+.s3{background:linear-gradient(135deg,#4FD48B,#2FBF71)}
+.s4{background:linear-gradient(135deg,#B18CF5,#9B6CF0)}
+.s5{background:linear-gradient(135deg,#FFC95C,#F7B32B)}
+
+/* 三层任务单 */
+.tier-title{
+  display:flex;align-items:center;gap:10px;
+  font-size:17px;font-weight:900;margin-bottom:6px;
+}
+.tier-note{font-size:14px;color:var(--ink-faint);margin-bottom:16px}
+.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px}
+.tier-card{
+  background:var(--card);border:2px solid var(--line);border-radius:var(--radius-sm);
+  padding:20px 20px 22px;position:relative;overflow:hidden;
+}
+.tier-card::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:5px;
+  border-radius:16px 0 0 16px;
+}
+.tier-card.t1::before{background:var(--green)}
+.tier-card.t2::before{background:var(--blue)}
+.tier-card.t3::before{background:var(--purple)}
+.tier-lv{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12.5px;font-weight:900;letter-spacing:.05em;
+  padding:3px 10px;border-radius:7px;margin-bottom:10px;
+}
+.t1 .tier-lv{background:var(--green-soft);color:#1F7A4D}
+.t2 .tier-lv{background:var(--blue-soft);color:#2A5BB8}
+.t3 .tier-lv{background:var(--purple-soft);color:#6B3FC4}
+.tier-card p{font-size:15px;line-height:1.85;color:#4A443B}
+
+/* 家长导师 + 成品样 */
+.note-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.note{
+  border-radius:var(--radius-sm);padding:22px 24px;
+  border:2px dashed;
+}
+.note.mentor{background:#FFF9EC;border-color:#F5D48C}
+.note.done{background:#F2F4FF;border-color:#C6D2FA}
+.note h5{
+  display:flex;align-items:center;gap:8px;
+  font-size:15px;font-weight:900;margin-bottom:8px;
+}
+.note.mentor h5{color:#9A6200}
+.note.done h5{color:#3B4E9E}
+.note p{font-size:15px;line-height:1.85;color:#4A443B}
+
+/* ============ 导师折页（本课改动说明） ============ */
+.tutor-fold{
+  margin-top:34px;
+  border:2px dashed var(--line-strong);border-radius:var(--radius-sm);
+  background:#FCFAF6;
+}
+.tutor-fold summary{
+  cursor:pointer;list-style:none;
+  padding:16px 22px;font-size:14px;font-weight:800;color:var(--ink-faint);
+  display:flex;align-items:center;gap:9px;
+}
+.tutor-fold summary::-webkit-details-marker{display:none}
+.tutor-fold summary::before{
+  content:"";width:0;height:0;
+  border-left:5px solid currentColor;
+  border-top:4px solid transparent;border-bottom:4px solid transparent;
+  transition:transform .2s;
+}
+.tutor-fold[open] summary::before{transform:rotate(90deg)}
+.tutor-fold .fold-body{padding:0 22px 22px;font-size:14.5px;color:var(--ink-soft);line-height:1.9}
+.tutor-fold .fold-body ul{list-style:none;display:grid;gap:8px;margin-top:6px}
+.tutor-fold .fold-body li{padding-left:18px;position:relative}
+.tutor-fold .fold-body li::before{
+  content:"·";position:absolute;left:4px;font-weight:900;color:var(--orange);font-size:18px;
+}
+
+/* ============ 底部导航 ============ */
+.lesson-nav{
+  display:flex;gap:14px;margin-top:52px;
+}
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;gap:4px;
+  background:var(--card);border:2px solid var(--line);border-radius:var(--radius-sm);
+  padding:18px 24px;text-decoration:none;color:inherit;
+  transition:border-color .2s, box-shadow .2s, transform .2s;
+}
+.nav-btn:hover{border-color:var(--line-strong);box-shadow:var(--shadow);transform:translateY(-2px)}
+.nav-btn .nb-tag{font-size:12.5px;font-weight:800;color:var(--ink-faint);letter-spacing:.08em}
+.nav-btn .nb-title{font-size:16px;font-weight:800}
+.nav-btn.next{text-align:right;align-items:flex-end}
+
+@media (max-width:720px){
+  body{padding:0 14px 64px;font-size:16px}
+  .lesson-header{padding:30px 24px 28px;border-radius:22px}
+  .prose{padding:26px 22px}
+  .fidsl-inner{padding:26px 20px 24px}
+  .tier-grid{grid-template-columns:1fr}
+  .note-grid{grid-template-columns:1fr}
+  .vs-table{font-size:14.5px}
+  .vs-table td,.vs-table th{padding:13px 14px}
+  .vs-table .col-label{width:30%;font-size:14px}
+  .loop-visual{gap:2px;padding:26px 12px 22px}
+  .loop-circle{width:62px;height:62px;font-size:17px}
+  .loop-step{min-width:72px}
+  .loop-arrow{font-size:16px;margin-top:20px}
+  .lesson-nav{flex-direction:column}
+}
+
+/* 原创交互层样式 · 半人马少年 AI 通识课 · 不复用任何原站代码 */
+
+/* ---- 深浅主题 ---- */
+[data-theme="dark"]{
+  --bg:#1C1A17; --card:#27241F; --ink:#F6F0E6; --ink-soft:#C9C0B2; --ink-faint:#92897C;
+  --line:#37322B; --line-strong:#494239;
+  --orange-soft:#3A2A20; --blue-soft:#202A3C; --green-soft:#1E3327;
+  --purple-soft:#2C2540; --yellow-soft:#3A3020; --red-soft:#3B2421;
+  --shadow:0 2px 0 rgba(0,0,0,.12), 0 14px 34px rgba(0,0,0,.22);
+  --shadow-lift:0 4px 0 rgba(0,0,0,.14), 0 20px 44px rgba(0,0,0,.28);
+}
+[data-theme="dark"] body::before{opacity:.35}
+[data-theme="dark"] .lesson-header{background:linear-gradient(160deg,#2C2823 0%,#242019 100%)}
+[data-theme="dark"] .xa-tldr{background:var(--blue-soft)}
+
+/* ---- 字号档位 ---- */
+[data-fs="s"] body{font-size:15px}
+[data-fs="l"] body{font-size:20px}
+
+/* ---- 阅读进度条 ---- */
+.rd-progress{position:fixed;top:0;left:0;height:4px;width:0;background:var(--orange);z-index:120;transition:width .12s linear;border-radius:0 3px 3px 0}
+
+/* ---- 悬浮工具栏 ---- */
+.tools{position:fixed;right:18px;bottom:22px;display:flex;flex-direction:column;gap:8px;z-index:110}
+.tools button{
+  width:44px;height:44px;border-radius:14px;border:1.5px solid var(--line-strong);
+  background:var(--card);color:var(--ink);font-size:18px;font-weight:700;
+  cursor:pointer;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;
+  transition:transform .12s, background .15s;
+}
+.tools button:hover{transform:translateY(-2px);background:var(--orange-soft)}
+.tools button:active{transform:translateY(0) scale(.94)}
+.tools button .lbl{font-size:12px}
+.tools button.on{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+
+/* ---- 学完打卡 ---- */
+.done-check{
+  display:inline-flex;align-items:center;gap:9px;margin:20px 0 4px;padding:12px 22px;
+  border:2px dashed var(--line-strong);border-radius:var(--radius-sm);background:var(--card);
+  color:var(--ink-soft);font-size:16px;font-weight:700;cursor:pointer;transition:all .18s;
+}
+.done-check:hover{border-color:var(--green);color:var(--green)}
+.done-check.done{background:var(--green-soft);border:2px solid var(--green);color:var(--green)}
+
+/* ---- FIDSL 分步项目（大课页）---- */
+.proj{background:var(--card);border:2px solid var(--line-strong);border-radius:var(--radius);
+  box-shadow:var(--shadow-lift);padding:28px;margin:30px 0;position:relative;overflow:hidden}
+.proj::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;background:linear-gradient(180deg,var(--orange),var(--blue),var(--green),var(--purple),var(--red))}
+.proj-badge{display:inline-block;background:var(--ink);color:#FFF8EF;padding:5px 15px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.05em}
+.proj h2{font-size:25px;margin:14px 0 6px}
+.proj .proj-sub{color:var(--ink-soft);font-size:15px;margin-bottom:20px}
+.proj-lead{background:var(--orange-soft);border-radius:var(--radius-sm);padding:15px 18px;margin-bottom:22px;font-size:15px;line-height:1.8}
+.stepper{display:flex;flex-direction:column;gap:12px}
+.step{border:1.5px solid var(--line);border-radius:var(--radius-sm);overflow:hidden;background:var(--bg)}
+.step-hd{display:flex;align-items:center;gap:13px;padding:14px 17px;cursor:pointer;user-select:none;transition:background .15s}
+.step-hd:hover{background:var(--bg)}
+.step-key{flex:none;width:42px;height:42px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800;line-height:1.1}
+.step-key .en{font-size:12px}.step-key .cn{font-size:11px;opacity:.9}
+.step-k1{background:var(--orange)}.step-k2{background:var(--blue)}.step-k3{background:var(--green)}.step-k4{background:var(--purple)}.step-k5{background:var(--red)}
+.step-name{font-weight:800;font-size:16px}
+.step-name small{display:block;font-weight:500;color:var(--ink-faint);font-size:13px}
+.step-arrow{margin-left:auto;color:var(--ink-faint);font-size:13px;transition:transform .2s}
+.step.open .step-arrow{transform:rotate(90deg)}
+.step-body{display:none;padding:0 17px 16px 72px;color:var(--ink-soft);font-size:15px;line-height:1.85}
+.step.open .step-body{display:block}
+.proj-extra{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+.proj-extra .box{border-radius:var(--radius-sm);padding:15px 17px;font-size:14px;line-height:1.8;background:var(--blue-soft)}
+.proj-extra .box.done{background:var(--green-soft)}
+.proj-extra .box h5{font-size:14px;margin-bottom:6px;color:var(--ink)}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+.tiers .t{border-radius:var(--radius-sm);padding:14px;font-size:14px;line-height:1.75;background:var(--purple-soft)}
+.tiers .t b{display:block;color:var(--purple);margin-bottom:6px}
+@media(max-width:720px){.proj-extra,.tiers{grid-template-columns:1fr}.step-body{padding-left:17px}}
+
+/* ---- 页码/进度提示 ---- */
+.progress-note{color:var(--ink-faint);font-size:13px;text-align:center;margin:26px 0 0}
+
+</style>
+</head>
+<body>
+<main class="lesson">
+  <nav class="crumb"><a href="../index.html" style="color:inherit;text-decoration:none"><b>课程总览</b></a><span class="sep">›</span><span>大课 5</span></nav>
+  <header class="lesson-header"><div class="kicker">半人马少年 AI 通识课</div><h1>大课 5 · AI Harness</h1>
+  <p class="subtitle">共 36 课 · 学完这一大课，做一个 FIDSL 项目</p></header>
+  <h2 class="sec-title">课程目录</h2><div class="prose"><ul><li><a href="../lessons/lesson-101.html">第 1 课 · 为什么大模型选择 Markdown</a> <span class="pill">Prompt 工程</span></li>
+<li><a href="../lessons/lesson-102.html">第 2 课 · Markdown 语法与渲染 Pipeline</a> <span class="pill">Prompt 工程</span></li>
+<li><a href="../lessons/lesson-103.html">第 3 课 · 你说什么，它就变什么</a> <span class="pill">Prompt 工程</span></li>
+<li><a href="../lessons/lesson-104.html">第 4 课 · Prompt 进阶技巧</a> <span class="pill">Prompt 工程</span></li>
+<li><a href="../lessons/lesson-105.html">第 5 课 · 输出格式取舍</a> <span class="pill">Prompt 工程</span></li>
+<li><a href="../lessons/lesson-106.html">第 6 课 · 流式返回与格式配合</a> <span class="pill">Prompt 工程</span></li>
+<li><a href="../lessons/lesson-107.html">第 7 课 · Prompt Injection：为什么会被攻击</a> <span class="pill">Prompt 安全</span></li>
+<li><a href="../lessons/lesson-108.html">第 8 课 · Prompt Injection：12 个攻击案例</a> <span class="pill">Prompt 安全</span></li>
+<li><a href="../lessons/lesson-109.html">第 9 课 · Prompt 防御：三层拦截实战</a> <span class="pill">Prompt 安全</span></li>
+<li><a href="../lessons/lesson-110.html">第 10 课 · AI 安全红线：四条底线</a> <span class="pill">Prompt 安全</span></li>
+<li><a href="../lessons/lesson-111.html">第 11 课 · 风险分级与责任：谁来管、怎么管</a> <span class="pill">Prompt 安全</span></li>
+<li><a href="../lessons/lesson-112.html">第 12 课 · Agent：能干活的 AI</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-113.html">第 13 课 · 工具调用的秘密</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-114.html">第 14 课 · 一次对话背后的 5 条消息</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-115.html">第 15 课 · 工具描述的学问</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-116.html">第 16 课 · 多工具编排：并发 vs 串行</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-117.html">第 17 课 · MCP 协议：工具的 USB 接口</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-118.html">第 18 课 · ReAct 实战：查询天气完整链路</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-119.html">第 19 课 · 短期记忆 = 上下文窗口</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-120.html">第 20 课 · 上下文压缩：四层防线</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-121.html">第 21 课 · 长期记忆：向量检索</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-122.html">第 22 课 · 从 Embedding 到 Milvus</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-123.html">第 23 课 · Milvus 心智模型</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-124.html">第 24 课 · Milvus 实操</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-125.html">第 25 课 · 从检索到 RAG</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-126.html">第 26 课 · ReAct 循环：思考→行动→观察</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-127.html">第 27 课 · Agent 卡死的 5 种模式</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-128.html">第 28 课 · 权限与安全</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-129.html">第 29 课 · Skill：让 Agent 少走弯路</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-130.html">第 30 课 · Skill 的本质</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-131.html">第 31 课 · 解剖一个真实 Skill</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-132.html">第 32 课 · 脚手架工程：从试验品到产品</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-133.html">第 33 课 · 5 道工程护栏</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-134.html">第 34 课 · 多 Agent 协作</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-135.html">第 35 课 · 可观测性</a> <span class="pill">Agent 工程</span></li>
+<li><a href="../lessons/lesson-136.html">第 36 课 · Agent 工程全景图</a> <span class="pill">Agent 工程</span></li></ul></div>
+  <section class="proj">
+    <span class="proj-badge">FIDSL 项目训练 · 每大课一次</span>
+    <h2>AI Harness</h2>
+    <p class="proj-sub">把这一大课的 36 节课串成一个能带走的小作品 · 点每一步展开看</p>
+    <div class="proj-lead">全组合做一本《我们班的图书角小助手值日手册》——一叠卡片加一张五块拼图封面，装订好能带走，再当场用它演练一次「期末答辩被提问」。 这本手册几乎把每一课都用了进去。用「你说什么，它就变什么」和「AI 安全红线：四条底线」给小助手立规矩、划红线；用「Prompt Injection：为什么会被攻击」提醒别让纸条里混进假交代；用「工具调用的秘密」和「MCP 协议：工具的 USB 接口」让它去拿东西、给它一张值日表；用「短期记忆 = 上下文窗口」「上下文压缩：四层防线」管好桌子和小抄；用「长期记忆：向量检索」「从检索到 RAG」做笔记本、先翻资料再回答；用「ReAct 循环：思考→行动→观察」和「ReAct 实战：查询天气完整链路」边想边做；用「Skill：让 Agent 少走弯路」「Skill 的本质」「解剖一个真实 Skill」写出那张值日表；用「Agent 卡死的 5 种模式」「权限与安全」「脚手架工程：从试验品到产品」「5 道工程护栏」把规矩、护栏和留原稿的架子补齐；用「多 Agent 协作」给全组分角色，用「可观测性」摆一块流水账小黑板；最后用「Agent 工程全景图」把脑子、手、记忆、循环、架子拼成封面。</div>
+    <div class="stepper"><div class="step">
+      <div class="step-hd"><div class="step-key step-k1"><span class="en">FEEL</span><span class="cn">感受</span></div>
+      <div class="step-name">第 1 步 · 看见身边真实的问题<small>FEEL</small></div><span class="step-arrow">›</span></div>
+      <div class="step-body">全组去班级图书角站一会儿，从这一大课里挑一个真卡过的小麻烦：书半天找不到、值日表抄串了、答辩被问住、小组卡着没人喊停，认领最想解决的那一个。</div>
+    </div><div class="step">
+      <div class="step-hd"><div class="step-key step-k2"><span class="en">IMAGINE</span><span class="cn">想象</span></div>
+      <div class="step-name">第 2 步 · 先想 3 个方案再问 AI<small>IMAGINE</small></div><span class="step-arrow">›</span></div>
+      <div class="step-body">先各组自己想 3 个「小助手该怎么帮」的方案，再让 AI 反过来问你们：哪条规矩绝对不能少、哪件事必须先问过人；不许直接要答案。</div>
+    </div><div class="step">
+      <div class="step-hd"><div class="step-key step-k3"><span class="en">DO</span><span class="cn">行动</span></div>
+      <div class="step-name">第 3 步 · 人定方向、AI 出力气<small>DO</small></div><span class="step-arrow">›</span></div>
+      <div class="step-body">人定方向、AI 出力气：把方案做成一叠手册卡——班规与红线卡、值日表卡、小抄与笔记本卡、按意思找的图书角卡、护栏牌、流水账小黑板，再拼一张五块封面；然后用它现场演练一次「期末答辩被提问：先翻卡、只照卡答、报出哪一页」。</div>
+    </div><div class="step">
+      <div class="step-hd"><div class="step-key step-k4"><span class="en">SHARE</span><span class="cn">分享</span></div>
+      <div class="step-name">第 4 步 · 讲给更多人听<small>SHARE</small></div><span class="step-arrow">›</span></div>
+      <div class="step-body">站上台，每组 1 分钟讲：作品从哪个小麻烦长出来、哪一课的知识刚好救了一次卡壳。</div>
+    </div><div class="step">
+      <div class="step-hd"><div class="step-key step-k5"><span class="en">LOOP</span><span class="cn">复盘</span></div>
+      <div class="step-name">第 5 步 · 回到 Feel，再抓一个新问题<small>LOOP</small></div><span class="step-arrow">›</span></div>
+      <div class="step-body">用一张互评打分标准验收「手册里报的出处对不对得上原卡、五块封面有没有漏」；下一轮只改一处——把被问住那次缺的卡补进去，再回到 Feel，重新去图书角看那个最初的小麻烦，看手册还缺哪一块。</div>
+    </div></div>
+    <div class="tiers"><div class="t"><b>L1 · 8–10 岁</b>L1 画卡片、演一遍「先问过人才动」，挑一张念给家长听</div><div class="t"><b>L2 · 11–14 岁</b>L2 同一件班级事务试三种做法，比一比哪种最不返工、出处最对得上</div><div class="t"><b>L3 · 15–18 岁</b>L3 讲清「为什么脑子、手、记忆、循环、架子五块缺一不可」，带一名 L1 学员补一张卡、不代笔，兼小导师。</div></div>
+    <div class="proj-extra">
+      <div class="box"><h5>给家长导师</h5>忍住别替他们定规矩或给答案，全程只当方案评委，追问一句「这一条是你们想的，还是 AI 替你们答的」。</div>
+      <div class="box done"><h5>做完了长这样</h5>一叠装订好能带走的手册卡加一张五块拼图封面，现场答辩能报出「哪一页」，同伴互评对得上原卡，全组还能指着手册说清哪一课用在哪张卡上；不打分。</div>
+    </div>
+  </section>
+  <nav class="lesson-nav"><a class="nav-btn" href="../index.html"><span class="nb-tag">← 返回首页</span></a></nav>
+</main>
+<script>
+/* 原创交互脚本 · 半人马少年 AI 通识课 · 不复用任何原站代码 */
+(function () {
+  'use strict';
+
+  /* 主题与字号：本地记忆，跨页生效 */
+  var root = document.documentElement;
+  function applyPrefs() {
+    try {
+      var theme = localStorage.getItem('cc_theme');
+      var fs = localStorage.getItem('cc_fs');
+      if (theme === 'dark' || theme === 'light') root.setAttribute('data-theme', theme);
+      if (fs === 's' || fs === 'm' || fs === 'l') root.setAttribute('data-fs', fs);
+    } catch (e) {}
+  }
+  applyPrefs();
+
+  /* 阅读进度条 */
+  var bar = document.createElement('div');
+  bar.className = 'rd-progress';
+  document.body.appendChild(bar);
+  function updateProgress() {
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    var p = h > 0 ? (window.scrollY / h) * 100 : 100;
+    bar.style.width = Math.min(100, Math.max(0, p)) + '%';
+  }
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  window.addEventListener('resize', updateProgress);
+  updateProgress();
+
+  /* 悬浮工具按钮 */
+  var tools = document.createElement('div');
+  tools.className = 'tools';
+  tools.innerHTML =
+    '<button type="button" data-t="theme" title="切换深浅色" aria-label="切换深浅色">◐</button>' +
+    '<button type="button" data-t="fs" title="切换字号" aria-label="切换字号"><span class="lbl">Aa</span></button>' +
+    '<button type="button" data-t="top" title="回到顶部" aria-label="回到顶部">↑</button>';
+  document.body.appendChild(tools);
+
+  var fsOrder = ['m', 'l', 's'];
+  tools.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-t]');
+    if (!b) return;
+    var t = b.getAttribute('data-t');
+    if (t === 'theme') {
+      var cur = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      var next = cur === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('cc_theme', next); } catch (e) {}
+      b.classList.toggle('on', next === 'dark');
+    } else if (t === 'fs') {
+      var cf = root.getAttribute('data-fs') || 'm';
+      var nf = fsOrder[(fsOrder.indexOf(cf) + 1) % fsOrder.length];
+      root.setAttribute('data-fs', nf);
+      try { localStorage.setItem('cc_fs', nf); } catch (e) {}
+      b.title = '当前字号：' + (nf === 's' ? '小' : nf === 'l' ? '大' : '中');
+    } else if (t === 'top') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
+  var themeBtn = tools.querySelector('[data-t="theme"]');
+  if (root.getAttribute('data-theme') === 'dark') themeBtn.classList.add('on');
+
+  /* 学完打卡：每课本地记录 */
+  var mark = document.querySelector('.done-check');
+  if (mark) {
+    var key = 'cc_done_' + (mark.getAttribute('data-key') || location.pathname);
+    var done = false;
+    try { done = localStorage.getItem(key) === '1'; } catch (e) {}
+    function paint() {
+      mark.classList.toggle('done', done);
+      mark.innerHTML = done ? '✓ 已学完这一课（点击取消）' : '○ 我学完了这一课';
+    }
+    paint();
+    mark.addEventListener('click', function () {
+      done = !done;
+      try { done ? localStorage.setItem(key, '1') : localStorage.removeItem(key); } catch (e) {}
+      paint();
+    });
+  }
+
+  /* FIDSL 分步：点击展开一步，收起其他步骤 */
+  var steps = document.querySelectorAll('.step-hd');
+  steps.forEach(function (hd) {
+    hd.addEventListener('click', function () {
+      var step = hd.parentElement;
+      var wasOpen = step.classList.contains('open');
+      document.querySelectorAll('.step.open').forEach(function (s) { s.classList.remove('open'); });
+      if (!wasOpen) step.classList.add('open');
+    });
+  });
+  var firstStep = document.querySelector('.step');
+  if (firstStep) firstStep.classList.add('open');
+
+  /* 键盘左右翻页 */
+  var prev = document.querySelector('.nav-btn.prev');
+  var next = document.querySelector('.nav-btn.next');
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'ArrowLeft' && prev) location.href = prev.href;
+    if (e.key === 'ArrowRight' && next) location.href = next.href;
+  });
+})();
+
+</script>
+</body>
+</html>

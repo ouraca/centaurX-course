@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>第 15 课 · Session ≠ Context Window | 半人马少年 AI 通识课</title>
+<style>
+
+:root{
+  --bg:#FFFCF6;
+  --card:#FFFFFF;
+  --ink:#2E2A24;
+  --ink-soft:#6E675C;
+  --ink-faint:#9A9082;
+  --line:#F1E8D9;
+  --line-strong:#E6D9C4;
+  --orange:#FF7A45;
+  --orange-soft:#FFF0E8;
+  --blue:#4A87F7;
+  --blue-soft:#ECF2FF;
+  --green:#2FBF71;
+  --green-soft:#E9FAF1;
+  --purple:#9B6CF0;
+  --purple-soft:#F3EDFF;
+  --yellow:#F7B32B;
+  --yellow-soft:#FFF6E0;
+  --red:#EE5B4F;
+  --red-soft:#FFEFEC;
+  --radius:22px;
+  --radius-sm:14px;
+  --shadow:0 2px 0 rgba(180,150,110,.06), 0 14px 34px rgba(170,140,100,.09);
+  --shadow-lift:0 4px 0 rgba(180,150,110,.07), 0 20px 44px rgba(170,140,100,.13);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  font-size:17px;
+  line-height:1.9;
+  letter-spacing:.01em;
+  padding:0 20px 80px;
+  -webkit-font-smoothing:antialiased;
+}
+/* 背景装饰 */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(760px 420px at 8% -6%, rgba(255,122,69,.10), transparent 62%),
+    radial-gradient(680px 400px at 100% 4%, rgba(74,135,247,.10), transparent 60%),
+    radial-gradient(720px 460px at 50% 108%, rgba(47,191,113,.08), transparent 62%);
+}
+main.lesson{
+  position:relative;z-index:1;
+  max-width:880px;margin:0 auto;
+  padding-top:34px;
+}
+
+/* ============ 顶部面包屑 ============ */
+.crumb{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-size:13.5px;color:var(--ink-faint);font-weight:600;
+  margin-bottom:22px;
+}
+.crumb b{color:var(--ink-soft)}
+.crumb .sep{opacity:.45}
+.crumb .pill{
+  background:var(--orange-soft);color:#D9622F;
+  padding:3px 11px;border-radius:999px;font-size:12.5px;
+}
+
+/* ============ Hero ============ */
+.lesson-header{
+  position:relative;
+  background:linear-gradient(160deg,#FFFFFF 0%,#FFF8EF 100%);
+  border:2px solid var(--line);
+  border-radius:28px;
+  padding:40px 40px 36px;
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+.lesson-header::after{
+  content:"";position:absolute;right:-56px;top:-56px;
+  width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,122,69,.16),transparent 68%);
+}
+.kicker{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--ink);color:#FFF8EF;
+  font-size:13px;font-weight:800;letter-spacing:.14em;
+  padding:7px 16px;border-radius:999px;margin-bottom:20px;
+}
+.kicker::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--yellow)}
+h1{
+  font-size:clamp(28px,4.6vw,44px);
+  line-height:1.32;font-weight:900;letter-spacing:-.01em;
+  position:relative;z-index:1;
+}
+h1 em{
+  font-style:normal;position:relative;color:var(--orange);
+  white-space:nowrap;
+}
+h1 em::after{
+  content:"";position:absolute;left:-2px;right:-2px;bottom:4px;height:11px;
+  background:rgba(255,122,69,.20);border-radius:6px;z-index:-1;
+}
+.subtitle{
+  margin-top:16px;font-size:17.5px;color:var(--ink-soft);
+  max-width:600px;position:relative;z-index:1;
+}
+
+/* ============ 一句话速览 ============ */
+.xa-tldr{
+  display:flex;gap:16px;align-items:flex-start;
+  margin:26px 0 0;
+  background:var(--blue-soft);
+  border:2px solid #D9E5FF;
+  border-radius:var(--radius);
+  padding:22px 26px;
+}
+.xa-tldr-tag{
+  flex-shrink:0;
+  background:var(--blue);color:#fff;
+  font-size:12.5px;font-weight:800;letter-spacing:.06em;
+  padding:5px 12px;border-radius:8px;margin-top:2px;
+  white-space:nowrap;
+}
+.xa-tldr p{font-size:16.5px;color:#2A4B8F;font-weight:600;line-height:1.8}
+
+/* ============ 提示卡（原 warn-card） ============ */
+.warn-card{
+  margin-top:26px;
+  background:linear-gradient(135deg,#FFF9E8,#FFF3D6);
+  border:2px solid #F8D98A;
+  border-radius:var(--radius);
+  padding:26px 30px;
+  display:flex;gap:18px;align-items:flex-start;
+  box-shadow:var(--shadow);
+}
+.warn-ico{
+  flex-shrink:0;width:44px;height:44px;border-radius:13px;
+  background:var(--yellow);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 0 #DFA01B;
+}
+.warn-body h3{
+  font-size:17.5px;font-weight:900;color:#8A5A00;margin-bottom:8px;
+}
+.warn-body p{font-size:16px;color:#7A5A18;line-height:1.85}
+.warn-body b{color:#C77800}
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{
+  background:rgba(255,255,255,.75);border:1.5px solid #F0CE7E;
+  color:#8A5A00;font-size:13.5px;font-weight:700;
+  padding:4px 12px;border-radius:999px;
+}
+
+/* ============ 章节标题 ============ */
+h2.sec-title{
+  display:flex;align-items:center;gap:12px;
+  font-size:23px;font-weight:900;letter-spacing:-.005em;
+  margin:52px 0 20px;
+}
+h2.sec-title .ico{
+  flex-shrink:0;width:40px;height:40px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--orange-soft);color:var(--orange);
+}
+h2.sec-title.blue .ico{background:var(--blue-soft);color:var(--blue)}
+h2.sec-title.green .ico{background:var(--green-soft);color:var(--green)}
+h2.sec-title.purple .ico{background:var(--purple-soft);color:var(--purple)}
+
+/* ============ 正文段落 ============ */
+.prose{
+  background:var(--card);
+  border:2px solid var(--line);
+  border-radius:var(--radius);
+  padding:32px 36px;
+  box-shadow:var(--shadow);
+}
+.prose p{font-size:17.5px;line-height:2.0;color:#3A352D;margin-bottom:20px}
+.prose p:last-child{margin-bottom:0}
+.prose b{
+  color:var(--ink);font-weight:800;
+  background-image:linear-gradient(rgba(255,122,69,.20),rgba(255,122,69,.20));
+  background-repeat:no-repeat;
+  background-size:100% .40em;
+  background-position:0 .86em;
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
+}
+.prose .lead{font-size:18.5px;color:var(--ink);font-weight:600}
+
+/* ============ 四步循环视觉 ============ */
+.loop-visual{
+  display:flex;align-items:flex-start;justify-content:center;
+  gap:6px;flex-wrap:wrap;
+  background:var(--card);border:2px solid var(--line);border-radius:var(--radius);
+  padding:34px 24px 28px;box-shadow:var(--shadow);
+}
+.loop-step{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:96px}
+.loop-circle{
+  width:76px;height:76px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:19px;font-weight:900;color:#fff;
+  letter-spacing:.04em;
+  box-shadow:0 6px 0 rgba(0,0,0,.10), 0 10px 22px rgba(0,0,0,.10);
+  transition:transform .22s ease;
+}
+.loop-circle:hover{transform:translateY(-4px) scale(1.04)}
+.loop-label{font-size:13.5px;font-weight:700;color:var(--ink-soft);text-align:center}
+.loop-arrow{
+  font-size:22px;color:var(--line-strong);font-weight:900;
+  margin-top:26px;padding:0 2px;
+}
+
+/* ============ 方法卡 ============ */
+.method-grid{display:grid;gap:16px;margin-top:18px}
+.method-card{
+  position:relative;
+  background:var(--card);border:2px solid var(--line);border-radius:var(--radius);
+  padding:26px 30px;box-shadow:var(--shadow);
+  transition:border-color .2s, box-shadow .2s, transform .2s;
+  overflow:hidden;
+}
+.method-card:hover{border-color:var(--line-strong);box-shadow:var(--shadow-lift);transform:translateY(-2px)}
+.method-num{
+  position:absolute;top:14px;right:22px;
+  font-size:60px;font-weight:900;line-height:1;
+  color:rgba(255,122,69,.09);pointer-events:none;letter-spacing:-.04em;
+}
+.method-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.method-icon{
+  flex-shrink:0;width:44px;height:44px;border-radius:13px;
+  display:flex;align-items:center;justify-content:center;
+}
+.method-head h4{font-size:18px;font-weight:900;letter-spacing:-.005em}
+.method-card > p{font-size:16.5px;color:#4A443B;line-height:1.95}
+.method-card > p b{color:var(--ink);font-weight:800}
+.example{
+  margin-top:16px;background:#FAF7F1;border-radius:var(--radius-sm);
+  padding:18px 22px;border-left:4px solid var(--orange);
+}
+.example .q{
+  font-size:13.5px;font-weight:800;color:#C25C2C;
+  letter-spacing:.04em;margin-bottom:8px;
+}
+.example p{font-size:16px;color:#4A443B;line-height:1.9}
+.example b{color:var(--ink);font-weight:800}
+
+/* ============ 对比表（原 vs-table） ============ */
+.vs-table{
+  width:100%;border-collapse:separate;border-spacing:0;
+  background:var(--card);border:2px solid var(--line);border-radius:var(--radius);
+  overflow:hidden;box-shadow:var(--shadow);
+  font-size:16px;
+}
+.vs-table th{
+  text-align:left;padding:16px 20px;font-size:14px;font-weight:900;
+  letter-spacing:.04em;border-bottom:2px solid var(--line);
+}
+.vs-table td{
+  padding:18px 20px;vertical-align:top;line-height:1.8;
+  border-bottom:1px solid var(--line);
+}
+.vs-table tr:last-child td{border-bottom:none}
+.vs-table .col-label{
+  width:26%;font-weight:800;color:var(--ink);background:#FCFAF6;
+  font-size:15px;
+}
+.vs-table .col-bad{color:#8A8378;width:37%}
+.vs-table .col-good{color:#1F7A4D;font-weight:600;width:37%;background:#F4FCF8}
+.vs-table th.col-bad{color:#A08F80;background:#FDFBF8}
+.vs-table th.col-good{color:#1F7A4D;background:#F0FAF5}
+
+/* ============ 要点盒 ============ */
+.takeaway-box{
+  margin-top:18px;
+  background:linear-gradient(160deg,#F1FBF5,#E6F8EE);
+  border:2px solid #B7E8CD;border-radius:var(--radius);
+  padding:30px 34px;box-shadow:var(--shadow);
+}
+.takeaway-box h3{
+  display:flex;align-items:center;gap:10px;
+  font-size:17px;font-weight:900;color:#146B42;margin-bottom:16px;
+}
+.takeaway-box ul{list-style:none;display:grid;gap:12px}
+.takeaway-box li{
+  position:relative;padding-left:34px;
+  font-size:16.5px;line-height:1.85;color:#1B5C3C;
+}
+.takeaway-box li::before{
+  content:"";position:absolute;left:0;top:7px;
+  width:20px;height:20px;border-radius:50%;
+  background:var(--green);
+  box-shadow:inset 0 0 0 3px #fff;
+  border:2px solid var(--green);
+}
+
+/* ============ 扩展组件 ============ */
+.fidsl-wrap{
+  margin-top:64px;
+  border-radius:30px;
+  background:linear-gradient(165deg,#2E2A24 0%,#3A3229 100%);
+  padding:6px;
+  box-shadow:0 20px 50px rgba(60,45,25,.22);
+}
+.fidsl-inner{
+  background:var(--bg);
+  border-radius:26px;
+  padding:38px 36px 36px;
+}
+.fidsl-badge{
+  display:inline-flex;align-items:center;gap:9px;
+  background:var(--ink);color:#FFD98E;
+  font-size:12.5px;font-weight:800;letter-spacing:.16em;
+  padding:7px 16px;border-radius:999px;margin-bottom:16px;
+}
+.fidsl-title{
+  font-size:clamp(22px,3.4vw,30px);font-weight:900;line-height:1.35;
+  letter-spacing:-.01em;margin-bottom:10px;
+}
+.fidsl-title em{font-style:normal;color:var(--orange)}
+.fidsl-sub{
+  font-size:15.5px;color:var(--ink-soft);margin-bottom:26px;
+}
+.fidsl-sub .time{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--yellow-soft);color:#8A5A00;
+  font-weight:800;font-size:13.5px;
+  padding:3px 11px;border-radius:999px;margin-left:4px;
+}
+
+/* FIDSL 五步 */
+.fidsl-steps{display:grid;gap:12px;margin-bottom:32px}
+.fidsl-step{
+  display:flex;gap:16px;align-items:flex-start;
+  background:var(--card);border:2px solid var(--line);border-radius:var(--radius-sm);
+  padding:20px 24px;
+  transition:transform .2s, box-shadow .2s, border-color .2s;
+}
+.fidsl-step:hover{transform:translateX(4px);box-shadow:var(--shadow);border-color:var(--line-strong)}
+.fidsl-key{
+  flex-shrink:0;width:52px;height:52px;border-radius:15px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#fff;font-weight:900;line-height:1.1;
+  box-shadow:0 3px 0 rgba(0,0,0,.14);
+}
+.fidsl-key .en{font-size:10.5px;letter-spacing:.06em;opacity:.92}
+.fidsl-key .cn{font-size:15px;margin-top:1px}
+.fidsl-body h5{
+  font-size:16px;font-weight:900;margin-bottom:5px;color:var(--ink);
+}
+.fidsl-body h5 span{
+  font-size:12.5px;font-weight:800;color:var(--ink-faint);
+  letter-spacing:.06em;margin-left:8px;
+}
+.fidsl-body p{font-size:16px;color:#4A443B;line-height:1.9}
+.fidsl-body b{color:var(--ink);font-weight:800}
+
+.s1{background:linear-gradient(135deg,#FF8F5E,#FF6B35)}
+.s2{background:linear-gradient(135deg,#7BA8FF,#4A87F7)}
+.s3{background:linear-gradient(135deg,#4FD48B,#2FBF71)}
+.s4{background:linear-gradient(135deg,#B18CF5,#9B6CF0)}
+.s5{background:linear-gradient(135deg,#FFC95C,#F7B32B)}
+
+/* 三层任务单 */
+.tier-title{
+  display:flex;align-items:center;gap:10px;
+  font-size:17px;font-weight:900;margin-bottom:6px;
+}
+.tier-note{font-size:14px;color:var(--ink-faint);margin-bottom:16px}
+.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px}
+.tier-card{
+  background:var(--card);border:2px solid var(--line);border-radius:var(--radius-sm);
+  padding:20px 20px 22px;position:relative;overflow:hidden;
+}
+.tier-card::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:5px;
+  border-radius:16px 0 0 16px;
+}
+.tier-card.t1::before{background:var(--green)}
+.tier-card.t2::before{background:var(--blue)}
+.tier-card.t3::before{background:var(--purple)}
+.tier-lv{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12.5px;font-weight:900;letter-spacing:.05em;
+  padding:3px 10px;border-radius:7px;margin-bottom:10px;
+}
+.t1 .tier-lv{background:var(--green-soft);color:#1F7A4D}
+.t2 .tier-lv{background:var(--blue-soft);color:#2A5BB8}
+.t3 .tier-lv{background:var(--purple-soft);color:#6B3FC4}
+.tier-card p{font-size:15px;line-height:1.85;color:#4A443B}
+
+/* 家长导师 + 成品样 */
+.note-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.note{
+  border-radius:var(--radius-sm);padding:22px 24px;
+  border:2px dashed;
+}
+.note.mentor{background:#FFF9EC;border-color:#F5D48C}
+.note.done{background:#F2F4FF;border-color:#C6D2FA}
+.note h5{
+  display:flex;align-items:center;gap:8px;
+  font-size:15px;font-weight:900;margin-bottom:8px;
+}
+.note.mentor h5{color:#9A6200}
+.note.done h5{color:#3B4E9E}
+.note p{font-size:15px;line-height:1.85;color:#4A443B}
+
+/* ============ 导师折页（本课改动说明） ============ */
+.tutor-fold{
+  margin-top:34px;
+  border:2px dashed var(--line-strong);border-radius:var(--radius-sm);
+  background:#FCFAF6;
+}
+.tutor-fold summary{
+  cursor:pointer;list-style:none;
+  padding:16px 22px;font-size:14px;font-weight:800;color:var(--ink-faint);
+  display:flex;align-items:center;gap:9px;
+}
+.tutor-fold summary::-webkit-details-marker{display:none}
+.tutor-fold summary::before{
+  content:"";width:0;height:0;
+  border-left:5px solid currentColor;
+  border-top:4px solid transparent;border-bottom:4px solid transparent;
+  transition:transform .2s;
+}
+.tutor-fold[open] summary::before{transform:rotate(90deg)}
+.tutor-fold .fold-body{padding:0 22px 22px;font-size:14.5px;color:var(--ink-soft);line-height:1.9}
+.tutor-fold .fold-body ul{list-style:none;display:grid;gap:8px;margin-top:6px}
+.tutor-fold .fold-body li{padding-left:18px;position:relative}
+.tutor-fold .fold-body li::before{
+  content:"·";position:absolute;left:4px;font-weight:900;color:var(--orange);font-size:18px;
+}
+
+/* ============ 底部导航 ============ */
+.lesson-nav{
+  display:flex;gap:14px;margin-top:52px;
+}
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;gap:4px;
+  background:var(--card);border:2px solid var(--line);border-radius:var(--radius-sm);
+  padding:18px 24px;text-decoration:none;color:inherit;
+  transition:border-color .2s, box-shadow .2s, transform .2s;
+}
+.nav-btn:hover{border-color:var(--line-strong);box-shadow:var(--shadow);transform:translateY(-2px)}
+.nav-btn .nb-tag{font-size:12.5px;font-weight:800;color:var(--ink-faint);letter-spacing:.08em}
+.nav-btn .nb-title{font-size:16px;font-weight:800}
+.nav-btn.next{text-align:right;align-items:flex-end}
+
+@media (max-width:720px){
+  body{padding:0 14px 64px;font-size:16px}
+  .lesson-header{padding:30px 24px 28px;border-radius:22px}
+  .prose{padding:26px 22px}
+  .fidsl-inner{padding:26px 20px 24px}
+  .tier-grid{grid-template-columns:1fr}
+  .note-grid{grid-template-columns:1fr}
+  .vs-table{font-size:14.5px}
+  .vs-table td,.vs-table th{padding:13px 14px}
+  .vs-table .col-label{width:30%;font-size:14px}
+  .loop-visual{gap:2px;padding:26px 12px 22px}
+  .loop-circle{width:62px;height:62px;font-size:17px}
+  .loop-step{min-width:72px}
+  .loop-arrow{font-size:16px;margin-top:20px}
+  .lesson-nav{flex-direction:column}
+}
+
+/* 原创交互层样式 · 半人马少年 AI 通识课 · 不复用任何原站代码 */
+
+/* ---- 深浅主题 ---- */
+[data-theme="dark"]{
+  --bg:#1C1A17; --card:#27241F; --ink:#F6F0E6; --ink-soft:#C9C0B2; --ink-faint:#92897C;
+  --line:#37322B; --line-strong:#494239;
+  --orange-soft:#3A2A20; --blue-soft:#202A3C; --green-soft:#1E3327;
+  --purple-soft:#2C2540; --yellow-soft:#3A3020; --red-soft:#3B2421;
+  --shadow:0 2px 0 rgba(0,0,0,.12), 0 14px 34px rgba(0,0,0,.22);
+  --shadow-lift:0 4px 0 rgba(0,0,0,.14), 0 20px 44px rgba(0,0,0,.28);
+}
+[data-theme="dark"] body::before{opacity:.35}
+[data-theme="dark"] .lesson-header{background:linear-gradient(160deg,#2C2823 0%,#242019 100%)}
+[data-theme="dark"] .xa-tldr{background:var(--blue-soft)}
+
+/* ---- 字号档位 ---- */
+[data-fs="s"] body{font-size:15px}
+[data-fs="l"] body{font-size:20px}
+
+/* ---- 阅读进度条 ---- */
+.rd-progress{position:fixed;top:0;left:0;height:4px;width:0;background:var(--orange);z-index:120;transition:width .12s linear;border-radius:0 3px 3px 0}
+
+/* ---- 悬浮工具栏 ---- */
+.tools{position:fixed;right:18px;bottom:22px;display:flex;flex-direction:column;gap:8px;z-index:110}
+.tools button{
+  width:44px;height:44px;border-radius:14px;border:1.5px solid var(--line-strong);
+  background:var(--card);color:var(--ink);font-size:18px;font-weight:700;
+  cursor:pointer;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;
+  transition:transform .12s, background .15s;
+}
+.tools button:hover{transform:translateY(-2px);background:var(--orange-soft)}
+.tools button:active{transform:translateY(0) scale(.94)}
+.tools button .lbl{font-size:12px}
+.tools button.on{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+
+/* ---- 学完打卡 ---- */
+.done-check{
+  display:inline-flex;align-items:center;gap:9px;margin:20px 0 4px;padding:12px 22px;
+  border:2px dashed var(--line-strong);border-radius:var(--radius-sm);background:var(--card);
+  color:var(--ink-soft);font-size:16px;font-weight:700;cursor:pointer;transition:all .18s;
+}
+.done-check:hover{border-color:var(--green);color:var(--green)}
+.done-check.done{background:var(--green-soft);border:2px solid var(--green);color:var(--green)}
+
+/* ---- FIDSL 分步项目（大课页）---- */
+.proj{background:var(--card);border:2px solid var(--line-strong);border-radius:var(--radius);
+  box-shadow:var(--shadow-lift);padding:28px;margin:30px 0;position:relative;overflow:hidden}
+.proj::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;background:linear-gradient(180deg,var(--orange),var(--blue),var(--green),var(--purple),var(--red))}
+.proj-badge{display:inline-block;background:var(--ink);color:#FFF8EF;padding:5px 15px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.05em}
+.proj h2{font-size:25px;margin:14px 0 6px}
+.proj .proj-sub{color:var(--ink-soft);font-size:15px;margin-bottom:20px}
+.proj-lead{background:var(--orange-soft);border-radius:var(--radius-sm);padding:15px 18px;margin-bottom:22px;font-size:15px;line-height:1.8}
+.stepper{display:flex;flex-direction:column;gap:12px}
+.step{border:1.5px solid var(--line);border-radius:var(--radius-sm);overflow:hidden;background:var(--bg)}
+.step-hd{display:flex;align-items:center;gap:13px;padding:14px 17px;cursor:pointer;user-select:none;transition:background .15s}
+.step-hd:hover{background:var(--bg)}
+.step-key{flex:none;width:42px;height:42px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800;line-height:1.1}
+.step-key .en{font-size:12px}.step-key .cn{font-size:11px;opacity:.9}
+.step-k1{background:var(--orange)}.step-k2{background:var(--blue)}.step-k3{background:var(--green)}.step-k4{background:var(--purple)}.step-k5{background:var(--red)}
+.step-name{font-weight:800;font-size:16px}
+.step-name small{display:block;font-weight:500;color:var(--ink-faint);font-size:13px}
+.step-arrow{margin-left:auto;color:var(--ink-faint);font-size:13px;transition:transform .2s}
+.step.open .step-arrow{transform:rotate(90deg)}
+.step-body{display:none;padding:0 17px 16px 72px;color:var(--ink-soft);font-size:15px;line-height:1.85}
+.step.open .step-body{display:block}
+.proj-extra{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+.proj-extra .box{border-radius:var(--radius-sm);padding:15px 17px;font-size:14px;line-height:1.8;background:var(--blue-soft)}
+.proj-extra .box.done{background:var(--green-soft)}
+.proj-extra .box h5{font-size:14px;margin-bottom:6px;color:var(--ink)}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+.tiers .t{border-radius:var(--radius-sm);padding:14px;font-size:14px;line-height:1.75;background:var(--purple-soft)}
+.tiers .t b{display:block;color:var(--purple);margin-bottom:6px}
+@media(max-width:720px){.proj-extra,.tiers{grid-template-columns:1fr}.step-body{padding-left:17px}}
+
+/* ---- 页码/进度提示 ---- */
+.progress-note{color:var(--ink-faint);font-size:13px;text-align:center;margin:26px 0 0}
+
+</style>
+</head>
+<body>
+<main class="lesson">
+  <nav class="crumb"><a href="../chapters/chapter-07.html" style="color:inherit;text-decoration:none"><b>大课 7</b></a><span class="sep">›</span><span>第 15 课</span><span class="sep">›</span><span>长运行 Agent</span></nav>
+  <header class="lesson-header"><div class="kicker">长运行 Agent</div><h1>Session ≠ Context Window</h1></header>
+  <aside class="xa-tldr"><span class="xa-tldr-tag">一句话速览</span><p>桌上摊开的几张和本子里存的全部是两回事：一个用完就收，一个只增不减、随时能往回翻。</p></aside>
+  <h2 class="sec-title">这一课想和你说的</h2>
+  <div class="prose"><p class="lead">桌上今天摊开的几张纸条，和抽屉里那本一整个学期的草稿本，是两回事。</p>
+<p>摊开的纸条，是你此刻正盯着看的：就那么几张，用完一收，明天重新摆。它像你的「眼前」，位置有限，摆多了反而看不清。草稿本不一样，从头到尾发生过什么，全在上头，只增不减，随时能往回翻。</p>
+<p>为什么非得两样都留着？因为「收桌子」这个动作是收不回来的。你把一叠旧纸条压成一张小抄，当时觉得没用的那句，说不定下周正是关键；一旦压掉、原件又没留，就真找不回来了。今天看着无关的话，明天可能就是某个决定的依据——可你没法提前知道是哪句。</p>
+<p>所以稳妥的做法是：原始的那本，一个字都别扔，永久留着；桌上只从本子里临时取当下要用的几张摆出来。丢了大不了重摆，因为本子还在，随时能重建。这也正是「改作文前先留一份原稿」的道理：改的是桌上那张，原稿那本压根不动。</p>
+<p>有人爱把所有东西一次全摊开，图省事，可桌面就那么大，摊爆了反而什么也看不清。正确做法是：本子存全，桌上取一小撮，用哪段翻哪段。</p>
+<p>今天给你正在做的一件长活，配一本「只增不减」的草稿本，桌上只留三张。</p></div>
+  <div class="takeaway-box"><h3>这一课要记住的</h3><ul><li>桌上摊开的几张和本子里存的全部是两回事：一个用完就收，一个只增不减、随时能往回翻。</li>
+<li>把旧纸条压成小抄是收不回来的，今天没用的那句明天可能关键，所以原稿一本都不能扔。</li>
+<li>本子存全、桌上取一小撮，用哪段翻哪段；全摊开反而看不清。</li></ul></div>
+  <button type="button" class="done-check" data-key="L176">○ 我学完了这一课</button>
+  <nav class="lesson-nav"><a class="nav-btn prev" href="lesson-175.html"><span class="nb-tag">← 上一课</span></a><a class="nav-btn" href="../chapters/chapter-07.html"><span class="nb-tag">返回大课 7</span></a><a class="nav-btn next" href="lesson-177.html"><span class="nb-tag">下一课 →</span></a></nav>
+  <p class="progress-note">第 176 / 181 课 · ← → 键可翻页</p>
+</main>
+<script>
+/* 原创交互脚本 · 半人马少年 AI 通识课 · 不复用任何原站代码 */
+(function () {
+  'use strict';
+
+  /* 主题与字号：本地记忆，跨页生效 */
+  var root = document.documentElement;
+  function applyPrefs() {
+    try {
+      var theme = localStorage.getItem('cc_theme');
+      var fs = localStorage.getItem('cc_fs');
+      if (theme === 'dark' || theme === 'light') root.setAttribute('data-theme', theme);
+      if (fs === 's' || fs === 'm' || fs === 'l') root.setAttribute('data-fs', fs);
+    } catch (e) {}
+  }
+  applyPrefs();
+
+  /* 阅读进度条 */
+  var bar = document.createElement('div');
+  bar.className = 'rd-progress';
+  document.body.appendChild(bar);
+  function updateProgress() {
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    var p = h > 0 ? (window.scrollY / h) * 100 : 100;
+    bar.style.width = Math.min(100, Math.max(0, p)) + '%';
+  }
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  window.addEventListener('resize', updateProgress);
+  updateProgress();
+
+  /* 悬浮工具按钮 */
+  var tools = document.createElement('div');
+  tools.className = 'tools';
+  tools.innerHTML =
+    '<button type="button" data-t="theme" title="切换深浅色" aria-label="切换深浅色">◐</button>' +
+    '<button type="button" data-t="fs" title="切换字号" aria-label="切换字号"><span class="lbl">Aa</span></button>' +
+    '<button type="button" data-t="top" title="回到顶部" aria-label="回到顶部">↑</button>';
+  document.body.appendChild(tools);
+
+  var fsOrder = ['m', 'l', 's'];
+  tools.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-t]');
+    if (!b) return;
+    var t = b.getAttribute('data-t');
+    if (t === 'theme') {
+      var cur = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      var next = cur === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('cc_theme', next); } catch (e) {}
+      b.classList.toggle('on', next === 'dark');
+    } else if (t === 'fs') {
+      var cf = root.getAttribute('data-fs') || 'm';
+      var nf = fsOrder[(fsOrder.indexOf(cf) + 1) % fsOrder.length];
+      root.setAttribute('data-fs', nf);
+      try { localStorage.setItem('cc_fs', nf); } catch (e) {}
+      b.title = '当前字号：' + (nf === 's' ? '小' : nf === 'l' ? '大' : '中');
+    } else if (t === 'top') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
+  var themeBtn = tools.querySelector('[data-t="theme"]');
+  if (root.getAttribute('data-theme') === 'dark') themeBtn.classList.add('on');
+
+  /* 学完打卡：每课本地记录 */
+  var mark = document.querySelector('.done-check');
+  if (mark) {
+    var key = 'cc_done_' + (mark.getAttribute('data-key') || location.pathname);
+    var done = false;
+    try { done = localStorage.getItem(key) === '1'; } catch (e) {}
+    function paint() {
+      mark.classList.toggle('done', done);
+      mark.innerHTML = done ? '✓ 已学完这一课（点击取消）' : '○ 我学完了这一课';
+    }
+    paint();
+    mark.addEventListener('click', function () {
+      done = !done;
+      try { done ? localStorage.setItem(key, '1') : localStorage.removeItem(key); } catch (e) {}
+      paint();
+    });
+  }
+
+  /* FIDSL 分步：点击展开一步，收起其他步骤 */
+  var steps = document.querySelectorAll('.step-hd');
+  steps.forEach(function (hd) {
+    hd.addEventListener('click', function () {
+      var step = hd.parentElement;
+      var wasOpen = step.classList.contains('open');
+      document.querySelectorAll('.step.open').forEach(function (s) { s.classList.remove('open'); });
+      if (!wasOpen) step.classList.add('open');
+    });
+  });
+  var firstStep = document.querySelector('.step');
+  if (firstStep) firstStep.classList.add('open');
+
+  /* 键盘左右翻页 */
+  var prev = document.querySelector('.nav-btn.prev');
+  var next = document.querySelector('.nav-btn.next');
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'ArrowLeft' && prev) location.href = prev.href;
+    if (e.key === 'ArrowRight' && next) location.href = next.href;
+  });
+})();
+
+</script>
+</body>
+</html>
